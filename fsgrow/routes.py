@@ -21,9 +21,11 @@ COMMANDS = {
     "route-assess": rollout.assess,
     "route-activate": rollout.activate,
     "route-inspect": rollout.inspect,
+    "window-open": rollout.open_window,
+    "window-close": rollout.close_window,
 }
 PROJECTIONS = (
     "volumes", "grow_requests", "device_attempts", "device_receipts", "node_profiles", "mounts",
     "filesystem_attempts", "node_receipts", "rollout_workloads", "rollout_plans", "plan_nodes",
-    "readiness_checks", "route_receipts",
+    "readiness_checks", "route_receipts", "maintenance_windows", "window_targets",
 )

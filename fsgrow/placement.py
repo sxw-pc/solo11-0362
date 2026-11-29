@@ -4,9 +4,11 @@ from . import controller, mounts
 from .store import many, one
 
 
-def _candidate(db, pvc, node, minimum):
+def _candidate(db, pvc, node, minimum, excluded=frozenset()):
     mount = mounts.active(db, pvc, node["node"])
     result = {"node": node["node"], "zone": node["zone"], "session": None, "effective": None, "receipt": None}
+    if node["node"] in excluded:
+        return {**result, "reason": "maintenance_window"}
     if mount is None:
         return {**result, "reason": "mount_absent"}
     result.update(session=mount["session"], effective=mount["effective"])
@@ -41,11 +43,11 @@ def _select(candidates, plan):
     return []
 
 
-def evaluate(db, workload, plan):
+def evaluate(db, workload, plan, excluded=frozenset()):
     vol = controller.volume(db, workload["pvc"])
     nodes = many(db, "SELECT node_profiles.node,zone FROM plan_nodes JOIN node_profiles USING(node) "
                  "WHERE workload=? AND plan=? ORDER BY priority", (workload["workload"], plan["plan"]))
-    candidates = [_candidate(db, vol["pvc"], row, plan["minimum"]) for row in nodes]
+    candidates = [_candidate(db, vol["pvc"], row, plan["minimum"], excluded) for row in nodes]
     selected = _select(candidates, plan)
     return {"device_size": vol["device_size"], "device_generation": vol["generation"],
             "minimum": plan["minimum"], "members": selected, "candidates": candidates}

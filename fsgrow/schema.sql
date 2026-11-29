@@ -60,3 +60,13 @@ CREATE TABLE route_receipts (
     check_id TEXT PRIMARY KEY REFERENCES readiness_checks(check_id), previous TEXT REFERENCES readiness_checks(check_id),
     evidence TEXT NOT NULL
 );
+CREATE TABLE maintenance_windows (
+    window_id TEXT PRIMARY KEY, workload TEXT NOT NULL, plan TEXT NOT NULL, state TEXT NOT NULL,
+    takeover_check TEXT REFERENCES readiness_checks(check_id),
+    FOREIGN KEY(workload,plan) REFERENCES rollout_plans(workload,plan)
+);
+CREATE UNIQUE INDEX open_window ON maintenance_windows(workload) WHERE state='open';
+CREATE TABLE window_targets (
+    window_id TEXT NOT NULL REFERENCES maintenance_windows(window_id), node TEXT NOT NULL,
+    target_size INTEGER NOT NULL, PRIMARY KEY(window_id,node)
+);

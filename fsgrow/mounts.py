@@ -28,6 +28,22 @@ def active(db, pvc, host):
     return one(db, "SELECT * FROM mounts WHERE pvc=? AND node=? AND state='attached'", (pvc, host))
 
 
+def current_observation(db, pvc, host):
+    """Live effective size observed in the currently attached session, or None.
+
+    A detached mount or a fresh attachment without its own receipt never counts:
+    evidence left behind by an earlier session must not close a maintenance window.
+    """
+    mount = active(db, pvc, host)
+    if mount is None or mount["mode"] != "live":
+        return None
+    receipt = one(db, "SELECT effective FROM node_receipts WHERE pvc=? AND node=? AND session=? "
+                      "ORDER BY rowid DESC LIMIT 1", key_of(mount))
+    if receipt is None:
+        return None
+    return {"session": mount["session"], "effective": receipt["effective"]}
+
+
 def require_active(db, pvc, host, session):
     mount = active(db, pvc, host)
     need(mount is not None and mount["session"] == session, "stale_mount_session",
